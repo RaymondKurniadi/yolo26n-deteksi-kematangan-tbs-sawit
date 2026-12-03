@@ -1,0 +1,93 @@
+========================================================================
+PANDUAN MENJALANKAN SISTEM WEB DETEKSI KEMATANGAN TBS KELAPA SAWIT
+Model     : YOLO26n End-to-End (NMS-Free) - best_yolo26n_tbs.pt
+Teknologi : Python FastAPI, Uvicorn, Bootstrap 5.3, MySQL (XAMPP)
+========================================================================
+
+1. PRASYARAT PERANGKAT LUNAK
+----------------------------
+Pastikan perangkat sudah terinstal:
+- Python 3.10 atau 3.11 (disarankan 3.11; centang "Add Python to PATH" saat instal)
+- XAMPP (untuk menjalankan peladen basis data MySQL dan phpMyAdmin)
+- Visual Studio Code atau Command Prompt / PowerShell
+- Peramban web modern (Google Chrome / Microsoft Edge)
+
+2. STRUKTUR FOLDER PROYEK
+-------------------------
+tbs_yolo26_web/
+|-- backend/            -> Kode peladen API FastAPI (main.py)
+|-- frontend/           -> Antarmuka web (index.html, static/app.js, static/style.css)
+|-- models/             -> Bobot model terlatih (best_yolo26n_tbs.pt)
+|-- uploads/            -> Folder penyimpanan citra input dan output
+|   |-- input/          -> Berisi 5 citra sampel uji (OOD cross-dataset)
+|   |-- output/         -> Berisi 5 citra hasil deteksi teranotasi bounding box
+|-- .env                -> Konfigurasi koneksi MySQL dan lokasi model
+|-- requirements.txt    -> Daftar pustaka Python yang diperlukan
+|-- schema.sql          -> Skrip pembuatan basis data dan tabel MySQL
+|-- CARA_MENJALANKAN.txt
+
+(Catatan: Jika pada folder uploads/ nama subfoldernya adalah original/ dan annotated/,
+keduanya memiliki fungsi yang sama sebagai folder input dan output 5 gambar sampel.)
+
+3. LANGKAH INSTALASI DAN KONFIGURASI (CUKUP SEKALI DI AWAL)
+-----------------------------------------------------------
+Langkah A - Ekstrak Berkas ZIP
+1. Klik kanan berkas tbs_yolo26_web.zip -> pilih "Extract All..." (Ekstrak Semua).
+2. Buka folder hasil ekstraksi (tbs_yolo26_web) menggunakan Visual Studio Code.
+
+Langkah B - Siapkan Basis Data MySQL (XAMPP)
+1. Buka XAMPP Control Panel, lalu klik "Start" pada Apache dan MySQL.
+2. Buka peramban dan kunjungi: http://localhost/phpmyadmin
+3. Klik menu "SQL" (atau "Import") di bagian atas.
+4. Impor berkas schema.sql dari dalam folder tbs_yolo26_web, lalu klik "Go".
+5. Pastikan basis data "db_tbs_sawit" dan tabel "tb_riwayat_deteksi" telah terbuat.
+
+Langkah C - Periksa Konfigurasi Berkas .env
+1. Buka berkas .env dengan Notepad atau VS Code.
+2. Pastikan konfigurasi MySQL sesuai XAMPP lokal Anda (bawaan XAMPP:
+   DB_HOST=127.0.0.1, DB_PORT=3306, DB_USER=root, DB_PASSWORD= kosong,
+   DB_NAME=db_tbs_sawit) dan MODEL_PATH mengarah ke models/best_yolo26n_tbs.pt.
+
+Langkah D - Buat Virtual Environment & Instal Pustaka Python
+1. Di VS Code, buka terminal (menu Terminal -> New Terminal atau tekan Ctrl + `).
+2. Jalankan perintah berikut satu per satu:
+
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+
+   (Jika PowerShell memblokir aktivasi dengan pesan "running scripts is disabled",
+   jalankan dulu perintah ini lalu ulangi aktivasi di atas:
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass)
+
+4. CARA MENJALANKAN APLIKASI WEB
+--------------------------------
+1. Pastikan Apache dan MySQL pada XAMPP sudah berstatus menyala (hijau).
+2. Di terminal VS Code (pastikan sudah muncul tanda "(venv)" di kiri baris), jalankan:
+
+   uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+
+3. Tunggu hingga muncul pesan:
+   "Model YOLO26n siap (mode NMS-free)" dan "Uvicorn running on http://127.0.0.1:8000"
+4. Buka peramban dan akses alamat:
+   http://127.0.0.1:8000
+
+5. CARA MENGGUNAKAN SISTEM WEB & PENGUJIAN 5 GAMBAR SAMPEL
+----------------------------------------------------------
+1. Pada halaman beranda, klik area drop-zone atau seret (drag-and-drop) salah satu
+   dari 5 gambar sampel yang tersedia di dalam folder uploads/input/ (berformat
+   .jpg, .jpeg, atau .png).
+2. Periksa pratinjau citra dan informasi berkas, lalu klik tombol "Mulai Deteksi".
+3. Hasil deteksi berupa citra ber-bounding box (Merah = Mentah, Hijau = Matang,
+   Biru = Terlalu Matang), skor confidence, latensi inferensi, total respons web,
+   dan ringkasan jumlah tandan per kelas akan langsung ditampilkan.
+4. Setiap hasil deteksi tersimpan otomatis ke tabel tb_riwayat_deteksi di MySQL
+   dan dapat dilihat melalui tombol "Riwayat" di pojok kanan atas web atau melalui
+   phpMyAdmin. Citra hasil anotasi juga tersimpan di folder output.
+5. Untuk menghentikan peladen web, tekan Ctrl + C pada terminal VS Code.
+
+6. PENANGANAN MASALAH UMUM (TROUBLESHOOTING)
+--------------------------------------------
+- Error koneksi database : Pastikan MySQL di XAMPP menyala dan schema.sql sudah diimpor.
+- Error "ModuleNotFoundError" : Pastikan (venv) aktif dan pip install -r requirements.txt selesai.
+- Port 8000 sudah terpakai : Ganti angka port, misal --port 8001, lalu buka http://127.0.0.1:8001.

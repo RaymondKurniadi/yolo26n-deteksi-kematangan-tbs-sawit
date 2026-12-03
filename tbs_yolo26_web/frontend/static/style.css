@@ -1,0 +1,85 @@
+.main-container {
+  max-width: 1080px;
+}
+
+.subtitle-text {
+  max-width: 720px;
+}
+
+.drop-zone {
+  border: 2.5px dashed #adb5bd;
+  background-color: #f8f9fa;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.drop-zone:hover,
+.drop-zone.drag-over {
+  border-color: #1a73e8;
+  background-color: #e8f0fe;
+}
+
+.drop-zone.drop-zone-error {
+  border-color: #d93025 !important;
+  background-color: #fce8e6 !important;
+}
+
+.drop-zone-icon {
+  color: #1a73e8;
+}
+
+.drop-zone.drop-zone-error .drop-zone-icon {
+  color: #d93025;
+}
+
+.preview-frame,
+.result-frame {
+  min-height: 300px;
+  max-height: 520px;
+  overflow: hidden;
+}
+
+.preview-img,
+.result-img {
+  max-height: 490px;
+  object-fit: contain;
+}
+
+.processing-box {
+  max-width: 460px;
+}
+
+.processing-thumb {
+  width: 140px;
+  height: 140px;
+  object-fit: cover;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.extra-small {
+  font-size: 0.78rem;
+}
+
+.detection-list {
+  max-height: 140px;
+  overflow-y: auto;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 576px) {
+  .preview-frame,
+  .result-frame {
+    min-height: 220px;
+    max-height: 360px;
+  }
+  .preview-img,
+  .result-img {
+    max-height: 340px;
+  }
+}

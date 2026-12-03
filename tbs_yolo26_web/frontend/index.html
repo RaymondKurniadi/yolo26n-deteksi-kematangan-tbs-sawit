@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deteksi Kematangan TBS Kelapa Sawit — YOLO26n</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="/static/style.css" rel="stylesheet" />
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+      <span class="navbar-brand fw-semibold d-flex align-items-center gap-2">
+        <i class="bi bi-cpu-fill text-success"></i>
+        <span>Deteksi Kematangan TBS Kelapa Sawit</span>
+      </span>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-success-subtle text-success border border-success-subtle d-none d-sm-inline">
+          YOLO26n End-to-End (NMS-Free)
+        </span>
+        <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#historyModal" id="btnOpenHistory">
+          <i class="bi bi-database me-1"></i>Riwayat
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 py-md-5 main-container">
+    <header class="text-center mb-4">
+      <h1 class="h3 fw-bold text-dark mb-2">Sistem Deteksi Kematangan Tandan Buah Segar (TBS)</h1>
+      <p class="text-secondary mb-0 mx-auto subtitle-text">
+        Unggah citra tumpukan TBS berformat <strong>JPG</strong> atau <strong>PNG</strong> untuk mendeteksi kategori
+        <span class="text-danger fw-semibold">Mentah</span>,
+        <span class="text-success fw-semibold">Matang</span>, dan
+        <span class="text-primary fw-semibold">Terlalu Matang</span> secara otomatis.
+      </p>
+    </header>
+
+    <!-- STATE 3 (Gambar 3.6): Banner Pesan Kesalahan Format Berkas -->
+    <div id="errorBanner" class="alert alert-danger d-none align-items-start gap-3 shadow-sm mb-4" role="alert">
+      <i class="bi bi-exclamation-octagon-fill fs-4 flex-shrink-0"></i>
+      <div class="flex-grow-1">
+        <h2 class="h6 fw-bold mb-1">Format Berkas Tidak Didukung</h2>
+        <p id="errorMessageText" class="mb-0 small"></p>
+      </div>
+      <button type="button" class="btn-close" id="btnCloseError" aria-label="Tutup"></button>
+    </div>
+
+    <!-- STATE 1 (Gambar 3.4) & STATE 3 (Error Drop-Zone): Halaman Beranda Utama -->
+    <section id="viewHome" class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+      <input type="file" id="fileInput" class="d-none" accept=".jpg,.jpeg,.png,image/jpeg,image/png" />
+
+      <div id="dropZone" class="drop-zone rounded-4 p-4 p-md-5 text-center" tabindex="0" role="button" aria-label="Area unggah citra TBS">
+        <div class="drop-zone-icon mb-3">
+          <i class="bi bi-cloud-arrow-up fs-1"></i>
+        </div>
+        <h2 class="h5 fw-bold text-dark mb-1">Seret &amp; Lepaskan Citra TBS di Sini</h2>
+        <p class="text-secondary small mb-3">atau klik panel ini untuk memilih berkas dari perangkat Anda</p>
+        <span class="badge rounded-pill text-bg-light border text-secondary px-3 py-2">
+          Format yang diizinkan: JPG, JPEG, PNG
+        </span>
+      </div>
+
+      <div class="d-grid d-sm-flex justify-content-sm-center mt-4">
+        <button type="button" id="btnStartHome" class="btn btn-primary btn-lg px-5 fw-semibold" disabled>
+          <i class="bi bi-search me-2"></i>Mulai Deteksi
+        </button>
+      </div>
+    </section>
+
+    <!-- STATE 2 (Gambar 3.5): Halaman Pratinjau Citra & Metadata Berkas -->
+    <section id="viewPreview" class="card border-0 shadow-sm rounded-4 p-4 bg-white d-none">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-image me-2 text-primary"></i>Pratinjau Citra Masukan</h2>
+        <span class="badge bg-success-subtle text-success border border-success px-3 py-2">
+          <i class="bi bi-check-circle-fill me-1"></i>Format Berkas Valid
+        </span>
+      </div>
+
+      <div class="row g-4 align-items-center">
+        <div class="col-12 col-lg-7">
+          <div class="preview-frame rounded-3 bg-dark-subtle d-flex align-items-center justify-content-center p-2">
+            <img id="previewImage" src="" alt="Pratinjau Citra TBS" class="img-fluid rounded-2 preview-img" />
+          </div>
+        </div>
+        <div class="col-12 col-lg-5">
+          <div class="bg-light rounded-3 p-3 border">
+            <h3 class="h6 fw-bold text-dark mb-3">Informasi Berkas Citra</h3>
+            <ul class="list-group list-group-flush small bg-transparent">
+              <li class="list-group-item bg-transparent d-flex justify-content-between px-0">
+                <span class="text-secondary">Nama Berkas</span>
+                <span id="metaFilename" class="fw-semibold text-end text-break ms-2">-</span>
+              </li>
+              <li class="list-group-item bg-transparent d-flex justify-content-between px-0">
+                <span class="text-secondary">Format</span>
+                <span id="metaFormat" class="fw-semibold">-</span>
+              </li>
+              <li class="list-group-item bg-transparent d-flex justify-content-between px-0">
+                <span class="text-secondary">Ukuran</span>
+                <span id="metaSize" class="fw-semibold">-</span>
+              </li>
+              <li class="list-group-item bg-transparent d-flex justify-content-between px-0">
+                <span class="text-secondary">Resolusi</span>
+                <span id="metaResolution" class="fw-semibold">-</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="d-grid gap-2 mt-4">
+            <button type="button" id="btnStartDetect" class="btn btn-primary btn-lg fw-semibold">
+              <i class="bi bi-play-circle-fill me-2"></i>Mulai Deteksi
+            </button>
+            <button type="button" id="btnChangeImage" class="btn btn-outline-secondary fw-semibold">
+              <i class="bi bi-arrow-repeat me-2"></i>Ganti Gambar
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATE 4 (Gambar 3.7): Halaman Proses Deteksi (Loading Spinner & Progress) -->
+    <section id="viewProcessing" class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white text-center d-none">
+      <div class="mx-auto processing-box">
+        <img id="processingThumb" src="" alt="Miniatur Citra Diproses" class="img-thumbnail rounded-3 mb-3 processing-thumb" />
+        <div class="my-3">
+          <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+            <span class="visually-hidden">Memproses...</span>
+          </div>
+        </div>
+        <h2 class="h5 fw-bold text-dark mb-1">Menganalisis Tingkat Kematangan TBS...</h2>
+        <p id="processingStatus" class="text-secondary small mb-3">
+          Menjalankan inferensi model YOLO26n secara <em>end-to-end</em> bebas NMS pada sisi peladen.
+        </p>
+        <div class="progress mb-4" style="height: 10px;" role="progressbar" aria-label="Kemajuan deteksi">
+          <div id="processingProgress" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 65%"></div>
+        </div>
+        <button type="button" class="btn btn-secondary px-4" disabled>
+          <span class="spinner-grow spinner-grow-sm me-2"></span>Sedang Memproses...
+        </button>
+      </div>
+    </section>
+
+    <!-- STATE 5 (Gambar 3.8) & Responsif Smartphone (Gambar 3.9): Hasil Deteksi -->
+    <section id="viewResult" class="card border-0 shadow-sm rounded-4 p-4 bg-white d-none">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-bounding-box-circles me-2 text-success"></i>Hasil Pendeteksian TBS Kelapa Sawit</h2>
+        <span id="dbSavedBadge" class="badge bg-success-subtle text-success border border-success px-3 py-2">
+          <i class="bi bi-database-check me-1"></i>Tersimpan di MySQL
+        </span>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-12 col-lg-8">
+          <div class="result-frame rounded-3 bg-dark d-flex align-items-center justify-content-center p-2">
+            <img id="resultImage" src="" alt="Citra Hasil Deteksi YOLO26n" class="img-fluid rounded-2 result-img" />
+          </div>
+          <div class="d-flex flex-wrap justify-content-center gap-3 mt-3 small">
+            <span class="d-inline-flex align-items-center gap-1">
+              <span class="legend-dot bg-danger"></span> Mentah (<em>Under-ripe</em>)
+            </span>
+            <span class="d-inline-flex align-items-center gap-1">
+              <span class="legend-dot bg-success"></span> Matang (<em>Ripe</em>)
+            </span>
+            <span class="d-inline-flex align-items-center gap-1">
+              <span class="legend-dot bg-primary"></span> Terlalu Matang (<em>Over-ripe</em>)
+            </span>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+          <div class="bg-light rounded-3 p-3 border h-100 d-flex flex-column justify-content-between">
+            <div>
+              <h3 class="h6 fw-bold text-dark mb-3">Ringkasan Metrik Deteksi</h3>
+
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <div class="metric-card p-2 rounded-3 bg-white border text-center">
+                    <div class="text-secondary extra-small">Latensi Inferensi</div>
+                    <div id="resLatency" class="h5 fw-bold text-dark mb-0">0 ms</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="metric-card p-2 rounded-3 bg-white border text-center">
+                    <div class="text-secondary extra-small">Total Respons Web</div>
+                    <div id="resWebTime" class="h5 fw-bold text-dark mb-0">0 ms</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-grid gap-2 mb-3">
+                <div class="p-3 rounded-3 bg-white border border-start border-4 border-danger d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-bold text-danger">Mentah</div>
+                    <div class="extra-small text-secondary"><em>Under-ripe</em></div>
+                  </div>
+                  <span id="countMentah" class="fs-4 fw-bold text-dark">0</span>
+                </div>
+
+                <div class="p-3 rounded-3 bg-white border border-start border-4 border-success d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-bold text-success">Matang</div>
+                    <div class="extra-small text-secondary"><em>Ripe</em> (Optimal)</div>
+                  </div>
+                  <span id="countMatang" class="fs-4 fw-bold text-dark">0</span>
+                </div>
+
+                <div class="p-3 rounded-3 bg-white border border-start border-4 border-primary d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-bold text-primary">Terlalu Matang</div>
+                    <div class="extra-small text-secondary"><em>Over-ripe</em></div>
+                  </div>
+                  <span id="countOver" class="fs-4 fw-bold text-dark">0</span>
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center px-2 py-2 bg-white rounded-2 border small mb-3">
+                <span class="text-secondary fw-semibold">Total Tandan Terdeteksi</span>
+                <span id="countTotal" class="badge text-bg-dark fs-6">0</span>
+              </div>
+
+              <div class="small">
+                <div class="fw-semibold text-secondary mb-1">Rincian Objek &amp; Confidence Score:</div>
+                <div id="detectionList" class="detection-list bg-white border rounded-2 p-2"></div>
+              </div>
+            </div>
+
+            <div class="d-grid gap-2 mt-4">
+              <button type="button" id="btnDetectAnother" class="btn btn-primary fw-semibold">
+                <i class="bi bi-plus-circle me-2"></i>Deteksi Citra Lain
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="historyModalLabel">
+            <i class="bi bi-table me-2 text-primary"></i>Riwayat Deteksi (<code>tb_riwayat_deteksi</code>)
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle small mb-0">
+              <thead class="table-dark">
+                <tr>
+                  <th>ID</th>
+                  <th>Waktu Deteksi</th>
+                  <th>Mentah</th>
+                  <th>Matang</th>
+                  <th>Terlalu Matang</th>
+                  <th>Latensi (ms)</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <tr><td colspan="6" class="text-center text-secondary py-3">Memuat riwayat...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
